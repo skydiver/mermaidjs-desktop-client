@@ -44,3 +44,9 @@ keyring = { version = "3", features = ["windows-native"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 keyring = { version = "3", features = ["sync-secret-service"] }
+
+[features]
+# Embeds the frontend from `build.frontendDist` instead of loading `build.devUrl`.
+# The Tauri CLI enables it for `tauri build`; building with plain cargo needs
+# `--features custom-protocol`, or the binary opens http://localhost:1420.
+custom-protocol = ["tauri/custom-protocol"]
