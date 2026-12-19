@@ -1,6 +1,6 @@
+import mermaid from '@mermaid-js/mermaid-max';
 import { save as showSaveDialog } from '@tauri-apps/plugin-dialog';
 import { writeFile, writeTextFile } from '@tauri-apps/plugin-fs';
-import mermaid from 'mermaid';
 import { reportError, reportWarning } from '../error-reporting';
 
 // ── Types ───────────────────────────────────────────────

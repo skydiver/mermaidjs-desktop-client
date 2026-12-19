@@ -1,8 +1,6 @@
-import zenuml from '@mermaid-js/mermaid-zenuml';
-import mermaid from 'mermaid';
+import mermaid from '@mermaid-js/mermaid-max';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { debounce } from '../lib/debounce';
-import { reportError } from '../lib/error-reporting';
 import { useSettings } from './useSettings';
 
 // ── Types ───────────────────────────────────────────────
@@ -18,19 +16,6 @@ export interface MermaidStatus {
 // ── Constants ───────────────────────────────────────────
 
 const RENDER_DELAY = 300;
-
-// Register external diagram types once at module level
-try {
-  await mermaid.registerExternalDiagrams([zenuml]);
-} catch (error) {
-  // Do not await — this runs at module-eval time, before the app has
-  // rendered, and blocking here would hold up first paint until the
-  // user dismisses the dialog. reportError never throws.
-  void reportError('Failed to register ZenUML diagram type', error, {
-    title: 'Diagram Type Unavailable',
-    body: 'ZenUML sequence diagrams could not be registered and will not render correctly.',
-  });
-}
 
 // ── Hook ────────────────────────────────────────────────
 
@@ -108,6 +93,9 @@ export function useMermaid(containerRef: RefObject<HTMLElement | null>): {
       startOnLoad: false,
       theme: isDiagramDark ? 'dark' : 'default',
       securityLevel: 'strict',
+      // v12 drew flowchart labels as HTML by default; mermaid-max ships the
+      // plugin but leaves it off, so existing diagrams keep their markup.
+      htmlLabels: true,
     });
 
     // Re-render existing content with new theme
