@@ -65,7 +65,7 @@ export default function PreviewView({ source = '', onStatusChange }: PreviewView
       )}
 
       {/* Error state */}
-      {showError && status.errorDetails && (
+      {showError && status.error && (
         <div className="absolute inset-0 flex items-center justify-center p-8">
           <div className="flex max-w-lg flex-col items-center gap-3 rounded-xl border border-amber-300/50 bg-amber-50/80 p-5 dark:border-amber-900/50 dark:bg-amber-950/20">
             <AlertTriangle className="h-8 w-8 text-amber-500 dark:text-amber-400" />
@@ -73,8 +73,13 @@ export default function PreviewView({ source = '', onStatusChange }: PreviewView
               Mermaid could not render this diagram
             </p>
             <p className="whitespace-pre-wrap text-center text-xs leading-relaxed text-amber-600/75 dark:text-amber-400/60">
-              {formatMermaidError(status.errorDetails)}
+              {status.error.message}
             </p>
+            {status.error.location && (
+              <p className="text-xs font-medium text-amber-700/80 dark:text-amber-300/70">
+                Line {status.error.location.line}, column {status.error.location.column}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -112,21 +117,6 @@ export default function PreviewView({ source = '', onStatusChange }: PreviewView
       )}
     </div>
   );
-}
-
-function formatMermaidError(message: string): string {
-  // "No diagram type detected matching given configuration for text: <entire source>"
-  // Truncate the embedded source text to keep the error readable
-  const noTypeMatch = message.match(
-    /^No diagram type detected matching given configuration for text:\s*([\s\S]*)/
-  );
-  if (noTypeMatch) {
-    const source = noTypeMatch[1].trim();
-    const truncated = source.length > 80 ? `${source.slice(0, 80)}…` : source;
-    return `No diagram type detected for: ${truncated}`;
-  }
-
-  return message;
 }
 
 function ZoomButton({

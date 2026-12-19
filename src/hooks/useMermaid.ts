@@ -1,6 +1,7 @@
 import mermaid from '@mermaid-js/mermaid-max';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { debounce } from '../lib/debounce';
+import { describeRenderError, type RenderErrorInfo } from '../lib/mermaid-error';
 import { useSettings } from './useSettings';
 
 // ── Types ───────────────────────────────────────────────
@@ -10,7 +11,7 @@ export type RenderStatus = 'idle' | 'loading' | 'success' | 'error';
 export interface MermaidStatus {
   message: string;
   level: RenderStatus;
-  errorDetails?: string;
+  error?: RenderErrorInfo;
 }
 
 // ── Constants ───────────────────────────────────────────
@@ -62,10 +63,13 @@ export function useMermaid(containerRef: RefObject<HTMLElement | null>): {
         setStatus({ message: 'Rendered', level: 'success' });
       } catch (error) {
         if (token !== tokenRef.current) return;
-        const details = error instanceof Error ? error.message : String(error ?? 'Unknown error');
         console.error('Mermaid render failed', error);
         container.innerHTML = '';
-        setStatus({ message: 'Render error', level: 'error', errorDetails: details });
+        setStatus({
+          message: 'Render error',
+          level: 'error',
+          error: describeRenderError(error, source),
+        });
       } finally {
         sandbox.remove();
       }

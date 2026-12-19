@@ -4,6 +4,7 @@ import { EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { useSettings } from '../hooks/useSettings';
+import { type ErrorRange, errorMarker, setErrorRange } from '../lib/editor/error-marker';
 import { createMermaidLanguage } from '../lib/editor/language';
 import {
   createSettingsCompartments,
@@ -23,12 +24,14 @@ export interface EditorViewHandle {
 interface EditorViewProps {
   initialText: string;
   onChange: (text: string) => void;
+  /** The last render error's span, marked in the text; `null` clears it. */
+  errorRange?: ErrorRange | null;
 }
 
 // ── Component ───────────────────────────────────────────
 
 const EditorViewComponent = forwardRef<EditorViewHandle, EditorViewProps>(
-  function EditorViewComponent({ initialText, onChange }, ref) {
+  function EditorViewComponent({ initialText, onChange, errorRange = null }, ref) {
     const containerRef = useRef<HTMLDivElement>(null);
     const editorRef = useRef<EditorView | null>(null);
     const onChangeRef = useRef(onChange);
@@ -69,6 +72,7 @@ const EditorViewComponent = forwardRef<EditorViewHandle, EditorViewProps>(
         bracketMatching(),
         indentOnInput(),
         createMermaidLanguage(),
+        errorMarker(),
         ...createSettingsExtensions(compartmentsRef.current, initialSettingsRef.current),
         keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
         EditorView.updateListener.of((update) => {
@@ -145,6 +149,18 @@ const EditorViewComponent = forwardRef<EditorViewHandle, EditorViewProps>(
       indentSize,
       syntaxHighlighting,
     ]);
+
+    // Mark the last render error. Keyed on the offsets, not the object, so a
+    // re-render with the same error does not re-dispatch.
+    const errorFrom = errorRange?.from;
+    const errorTo = errorRange?.to;
+    useEffect(() => {
+      const editor = editorRef.current;
+      if (!editor) return;
+      const range =
+        errorFrom === undefined || errorTo === undefined ? null : { from: errorFrom, to: errorTo };
+      editor.dispatch({ effects: setErrorRange.of(range) });
+    }, [errorFrom, errorTo]);
 
     return <div ref={containerRef} className="h-full w-full" />;
   }

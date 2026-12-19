@@ -2,6 +2,7 @@ import { type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import type { UseAIChatReturn } from '../hooks/useAIChat';
 import type { MermaidStatus, RenderStatus } from '../hooks/useMermaid';
 import { DEFAULT_SETTINGS, useSettings } from '../hooks/useSettings';
+import type { ErrorRange } from '../lib/editor/error-marker';
 import type { ExportFormat } from '../lib/export/export-diagram';
 import AIPanel from './AIPanel';
 import type { EditorViewHandle } from './EditorView';
@@ -63,6 +64,8 @@ interface ContentViewProps {
   lastSavedAt: Date | null;
   statusMessage: string;
   statusLevel: RenderStatus;
+  /** Where the last render failed, marked in the editor. */
+  errorRange?: ErrorRange | null;
   hasContent: boolean;
   hasDocument: boolean;
   onPreviewStatusChange: (status: MermaidStatus) => void;
@@ -101,6 +104,7 @@ export default function ContentView({
   lastSavedAt,
   statusMessage,
   statusLevel,
+  errorRange = null,
   hasContent,
   hasDocument,
   onPreviewStatusChange,
@@ -358,7 +362,12 @@ export default function ContentView({
               className="flex flex-col border-r border-neutral-200 dark:border-slate-700"
               style={{ flex: '0 0 auto', width: resolvedEditorWidth }}
             >
-              <EditorView ref={editorRef} initialText={editorText} onChange={onEditorChange} />
+              <EditorView
+                ref={editorRef}
+                initialText={editorText}
+                onChange={onEditorChange}
+                errorRange={errorRange}
+              />
             </div>
 
             {/* Resize divider — a real <hr> carries the implicit `separator`
