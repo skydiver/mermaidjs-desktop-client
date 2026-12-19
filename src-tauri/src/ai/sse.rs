@@ -173,7 +173,10 @@ impl SseStream {
 /// classified: 401 → `Auth`, 429 → `RateLimited` (using `retry-after` if
 /// present), anything else → `Request`. `api_key`, if given, is redacted
 /// out of the error body before it's returned — see `redact`.
-pub async fn open_sse(response: reqwest::Response, api_key: Option<&str>) -> Result<SseStream, AiError> {
+pub async fn open_sse(
+    response: reqwest::Response,
+    api_key: Option<&str>,
+) -> Result<SseStream, AiError> {
     let status = response.status();
     let retry_after = response
         .headers()

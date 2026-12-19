@@ -99,7 +99,8 @@ pub fn list_ai_providers() -> Result<Vec<AiProviderStatus>, String> {
     ai::PROVIDER_IDS
         .iter()
         .map(|&provider| {
-            let has_api_key = ai::requires_api_key(provider) && keyring::get_api_key(provider)?.is_some();
+            let has_api_key =
+                ai::requires_api_key(provider) && keyring::get_api_key(provider)?.is_some();
             Ok(AiProviderStatus {
                 provider: provider.to_string(),
                 has_api_key,
@@ -438,7 +439,10 @@ mod tests {
         ];
         let messages = build_ai_messages(input, "graph TD; A-->B;");
 
-        let Message::User { content: first_user } = &messages[1] else {
+        let Message::User {
+            content: first_user,
+        } = &messages[1]
+        else {
             panic!("expected first user message");
         };
         assert_eq!(first_user, "first question");

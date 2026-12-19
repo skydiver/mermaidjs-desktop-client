@@ -345,7 +345,9 @@ mod tests {
     fn ollama_requires_base_url() {
         let err = validate_provider_config("ollama", "llama3", None).unwrap_err();
         assert!(matches!(err, AiError::Config(_)));
-        assert!(validate_provider_config("ollama", "llama3", Some("http://localhost:11434")).is_ok());
+        assert!(
+            validate_provider_config("ollama", "llama3", Some("http://localhost:11434")).is_ok()
+        );
     }
 
     // `settings.json` is writable by any local process, and this URL is what
@@ -403,7 +405,10 @@ mod tests {
 
     #[test]
     fn redact_replaces_key_occurrences() {
-        assert_eq!(redact("key sk-abc123 leaked", "sk-abc123"), "key [REDACTED] leaked");
+        assert_eq!(
+            redact("key sk-abc123 leaked", "sk-abc123"),
+            "key [REDACTED] leaked"
+        );
         assert_eq!(redact("no key here", "sk-abc123"), "no key here");
         assert_eq!(redact("anything", ""), "anything");
     }

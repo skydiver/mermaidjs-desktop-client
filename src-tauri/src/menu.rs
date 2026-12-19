@@ -44,11 +44,17 @@ pub fn build_menu(app: &tauri::App) -> tauri::Result<Menu<Wry>> {
             .separator()
             .item(&PredefinedMenuItem::services(app, None)?)
             .separator()
-            .item(&PredefinedMenuItem::hide(app, Some("Hide MermaidJS Desktop"))?)
+            .item(&PredefinedMenuItem::hide(
+                app,
+                Some("Hide MermaidJS Desktop"),
+            )?)
             .item(&PredefinedMenuItem::hide_others(app, None)?)
             .item(&PredefinedMenuItem::show_all(app, None)?)
             .separator()
-            .item(&PredefinedMenuItem::quit(app, Some("Quit MermaidJS Desktop"))?)
+            .item(&PredefinedMenuItem::quit(
+                app,
+                Some("Quit MermaidJS Desktop"),
+            )?)
             .build()?;
 
         let edit_menu = SubmenuBuilder::new(app, "Edit")

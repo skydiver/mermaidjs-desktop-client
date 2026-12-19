@@ -222,7 +222,13 @@ mod tests {
 
     #[test]
     fn endpoint_strips_trailing_slash() {
-        assert_eq!(endpoint("http://localhost:11434/"), "http://localhost:11434/api/chat");
-        assert_eq!(endpoint("http://localhost:11434"), "http://localhost:11434/api/chat");
+        assert_eq!(
+            endpoint("http://localhost:11434/"),
+            "http://localhost:11434/api/chat"
+        );
+        assert_eq!(
+            endpoint("http://localhost:11434"),
+            "http://localhost:11434/api/chat"
+        );
     }
 }

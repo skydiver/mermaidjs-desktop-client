@@ -37,9 +37,7 @@ pub async fn send(
 ) -> Result<AiResponse, AiError> {
     let api_key = keyring::get_api_key("anthropic")
         .map_err(AiError::Request)?
-        .ok_or_else(|| {
-            AiError::Auth("No Anthropic API key stored — add one in Settings".into())
-        })?;
+        .ok_or_else(|| AiError::Auth("No Anthropic API key stored — add one in Settings".into()))?;
 
     let response = client
         .post(API_URL)
