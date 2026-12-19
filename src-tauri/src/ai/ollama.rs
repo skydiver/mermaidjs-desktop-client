@@ -40,10 +40,7 @@ pub async fn send(
 
     let status = response.status();
     if !status.is_success() {
-        let body = response
-            .text()
-            .await
-            .unwrap_or_else(|_| "(failed to read error body)".into());
+        let body = super::read_error_body(response, None).await;
         return Err(AiError::Request(match super::provider_message(&body) {
             Some(message) => message,
             None => format!("HTTP {} — {body}", status.as_u16()),

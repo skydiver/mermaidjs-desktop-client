@@ -169,7 +169,7 @@ impl SseStream {
 }
 
 /// Validates the response status and, on success, wraps its body as an
-/// [`SseStream`]. Non-2xx bodies are read in full (never streamed) and
+/// [`SseStream`]. Non-2xx bodies are read up to `MAX_ERROR_BODY_BYTES` and
 /// classified: 401 → `Auth`, 429 → `RateLimited` (using `retry-after` if
 /// present), anything else → `Request`. `api_key`, if given, is redacted
 /// out of the error body before it's returned — see `redact`.
@@ -182,14 +182,7 @@ pub async fn open_sse(response: reqwest::Response, api_key: Option<&str>) -> Res
         .and_then(|v| v.parse::<u64>().ok());
 
     if !status.is_success() {
-        let body = response
-            .text()
-            .await
-            .unwrap_or_else(|_| "(failed to read error body)".into());
-        let body = match api_key {
-            Some(key) => super::redact(&body, key),
-            None => body,
-        };
+        let body = super::read_error_body(response, api_key).await;
 
         // The provider's own sentence when it gave one, otherwise the status
         // plus the raw body so nothing is lost when the shape is unfamiliar.
