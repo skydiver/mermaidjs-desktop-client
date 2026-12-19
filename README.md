@@ -155,6 +155,18 @@ pnpm dist
 # Output: dist/Mermaid Desktop.app
 ```
 
+#### Building without the Tauri CLI
+
+Packagers who build with plain Cargo (for example an AUR `PKGBUILD`) must enable the `custom-protocol` feature, which the Tauri CLI otherwise enables for them. Without it the binary runs in dev mode and its window tries to load `http://localhost:1420`:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build                      # frontend into dist/
+cd src-tauri
+cargo build --release --features custom-protocol
+# Output: src-tauri/target/release/mermaidjs_desktop_client
+```
+
 > **Note:** `pnpm dist` wipes the `dist/` folder on each run, and Vite also uses `dist/` as its frontend output directory. Running `pnpm build` or `pnpm tauri build` after `pnpm dist` will overwrite the `.app` with Vite's frontend bundle — re-run `pnpm dist` to regenerate.
 
 ---
