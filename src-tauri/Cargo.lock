@@ -2121,7 +2121,7 @@ dependencies = [
 
 [[package]]
 name = "mermaidjs_desktop_client"
-version = "4.1.0"
+version = "4.2.0"
 dependencies = [
  "bytes",
  "core-foundation 0.10.1",
