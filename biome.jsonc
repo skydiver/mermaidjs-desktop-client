@@ -26,7 +26,7 @@
     "lineWidth": 100,
     "attributePosition": "auto",
     "bracketSpacing": true,
-    "includes": ["**", "!**/pnpm-lock.yaml", "!**/LICENSE"]
+    "includes": ["**", "!**/pnpm-lock.yaml", "!**/LICENSE", "!**/README.md"]
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
