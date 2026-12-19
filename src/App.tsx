@@ -350,6 +350,7 @@ export default function App() {
         lastSavedAt={fileHandling.lastSavedAt}
         statusMessage={status.message}
         statusLevel={status.level}
+        errorRange={status.error?.location ?? null}
         hasContent={editorText.trim().length > 0}
         hasDocument={fileHandling.hasDocument}
         onPreviewStatusChange={handlePreviewStatusChange}

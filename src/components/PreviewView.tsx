@@ -4,6 +4,29 @@ import { useCanvasTransform } from '../hooks/useCanvasTransform';
 import { type MermaidStatus, useMermaid } from '../hooks/useMermaid';
 import { useSettings } from '../hooks/useSettings';
 
+/**
+ * Error card colours. The card sits on the diagram canvas, so it follows the
+ * diagram theme (`isDiagramDark`), not the app theme that Tailwind's `dark:`
+ * variant tracks: the two can differ, and app-dark colours on a light canvas
+ * were nearly unreadable.
+ */
+const ERROR_CARD_TONES = {
+  dark: {
+    card: 'border-amber-900/50 bg-amber-950/20',
+    icon: 'text-amber-400',
+    title: 'text-amber-300',
+    message: 'text-amber-400/60',
+    location: 'text-amber-300/70',
+  },
+  light: {
+    card: 'border-amber-300 bg-amber-50',
+    icon: 'text-amber-500',
+    title: 'text-amber-800',
+    message: 'text-amber-700',
+    location: 'text-amber-800/80',
+  },
+} as const;
+
 // ── Props ───────────────────────────────────────────────
 
 interface PreviewViewProps {
@@ -39,6 +62,7 @@ export default function PreviewView({ source = '', onStatusChange }: PreviewView
 
   const showEmpty = !source.trim().length;
   const showError = status.level === 'error';
+  const errorTone = isDiagramDark ? ERROR_CARD_TONES.dark : ERROR_CARD_TONES.light;
 
   return (
     <div
@@ -65,16 +89,25 @@ export default function PreviewView({ source = '', onStatusChange }: PreviewView
       )}
 
       {/* Error state */}
-      {showError && status.errorDetails && (
+      {showError && status.error && (
         <div className="absolute inset-0 flex items-center justify-center p-8">
-          <div className="flex max-w-lg flex-col items-center gap-3 rounded-xl border border-amber-300/50 bg-amber-50/80 p-5 dark:border-amber-900/50 dark:bg-amber-950/20">
-            <AlertTriangle className="h-8 w-8 text-amber-500 dark:text-amber-400" />
-            <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
+          <div
+            className={`flex max-w-lg flex-col items-center gap-3 rounded-xl border p-5 ${errorTone.card}`}
+          >
+            <AlertTriangle className={`h-8 w-8 ${errorTone.icon}`} />
+            <p className={`text-sm font-medium ${errorTone.title}`}>
               Mermaid could not render this diagram
             </p>
-            <p className="whitespace-pre-wrap text-center text-xs leading-relaxed text-amber-600/75 dark:text-amber-400/60">
-              {formatMermaidError(status.errorDetails)}
+            <p
+              className={`whitespace-pre-wrap text-center text-xs leading-relaxed ${errorTone.message}`}
+            >
+              {status.error.message}
             </p>
+            {status.error.location && (
+              <p className={`text-xs font-medium ${errorTone.location}`}>
+                Line {status.error.location.line}, column {status.error.location.column}
+              </p>
+            )}
           </div>
         </div>
       )}
@@ -112,21 +145,6 @@ export default function PreviewView({ source = '', onStatusChange }: PreviewView
       )}
     </div>
   );
-}
-
-function formatMermaidError(message: string): string {
-  // "No diagram type detected matching given configuration for text: <entire source>"
-  // Truncate the embedded source text to keep the error readable
-  const noTypeMatch = message.match(
-    /^No diagram type detected matching given configuration for text:\s*([\s\S]*)/
-  );
-  if (noTypeMatch) {
-    const source = noTypeMatch[1].trim();
-    const truncated = source.length > 80 ? `${source.slice(0, 80)}…` : source;
-    return `No diagram type detected for: ${truncated}`;
-  }
-
-  return message;
 }
 
 function ZoomButton({

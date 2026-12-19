@@ -1,8 +1,7 @@
-import zenuml from '@mermaid-js/mermaid-zenuml';
-import mermaid from 'mermaid';
+import mermaid from '@mermaid-js/mermaid-max';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { debounce } from '../lib/debounce';
-import { reportError } from '../lib/error-reporting';
+import { describeRenderError, type RenderErrorInfo } from '../lib/mermaid-error';
 import { useSettings } from './useSettings';
 
 // ── Types ───────────────────────────────────────────────
@@ -12,25 +11,12 @@ export type RenderStatus = 'idle' | 'loading' | 'success' | 'error';
 export interface MermaidStatus {
   message: string;
   level: RenderStatus;
-  errorDetails?: string;
+  error?: RenderErrorInfo;
 }
 
 // ── Constants ───────────────────────────────────────────
 
 const RENDER_DELAY = 300;
-
-// Register external diagram types once at module level
-try {
-  await mermaid.registerExternalDiagrams([zenuml]);
-} catch (error) {
-  // Do not await — this runs at module-eval time, before the app has
-  // rendered, and blocking here would hold up first paint until the
-  // user dismisses the dialog. reportError never throws.
-  void reportError('Failed to register ZenUML diagram type', error, {
-    title: 'Diagram Type Unavailable',
-    body: 'ZenUML sequence diagrams could not be registered and will not render correctly.',
-  });
-}
 
 // ── Hook ────────────────────────────────────────────────
 
@@ -71,16 +57,23 @@ export function useMermaid(containerRef: RefObject<HTMLElement | null>): {
 
       try {
         const renderId = `mermaid-${Date.now()}-${token}`;
-        const { svg } = await mermaid.render(renderId, trimmed, sandbox);
+        const { svg, bindFunctions } = await mermaid.render(renderId, trimmed, sandbox);
         if (token !== tokenRef.current) return;
         container.innerHTML = svg;
+        // Mermaid 13 writes each HTML label as an inert placeholder in the
+        // string; mounting swaps the real labels in. Without it the preview
+        // shows shapes with no text. Click callbacks stay off under 'strict'.
+        bindFunctions?.(container);
         setStatus({ message: 'Rendered', level: 'success' });
       } catch (error) {
         if (token !== tokenRef.current) return;
-        const details = error instanceof Error ? error.message : String(error ?? 'Unknown error');
         console.error('Mermaid render failed', error);
         container.innerHTML = '';
-        setStatus({ message: 'Render error', level: 'error', errorDetails: details });
+        setStatus({
+          message: 'Render error',
+          level: 'error',
+          error: describeRenderError(error, source),
+        });
       } finally {
         sandbox.remove();
       }
@@ -108,6 +101,9 @@ export function useMermaid(containerRef: RefObject<HTMLElement | null>): {
       startOnLoad: false,
       theme: isDiagramDark ? 'dark' : 'default',
       securityLevel: 'strict',
+      // v12 drew flowchart labels as HTML by default; mermaid-max ships the
+      // plugin but leaves it off, so existing diagrams keep their markup.
+      htmlLabels: true,
     });
 
     // Re-render existing content with new theme

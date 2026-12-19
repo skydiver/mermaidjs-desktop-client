@@ -2,7 +2,7 @@
 
 A desktop editor for [Mermaid](https://mermaid.js.org/) diagrams. Describe what you want and let an **AI assistant** draw it, or write the markup yourself with syntax highlighting — either way you see it render in real time, and export to SVG or PNG.
 
-Built with [Tauri 2](https://tauri.app/), [React 19](https://react.dev/), [CodeMirror 6](https://codemirror.net/), and [Mermaid 11](https://mermaid.js.org/).
+Built with [Tauri 2](https://tauri.app/), [React 19](https://react.dev/), [CodeMirror 6](https://codemirror.net/), and [Mermaid 13](https://mermaid.js.org/).
 
 <table align="center">
   <tr>
@@ -68,6 +68,7 @@ All provider requests are made from the Rust backend, never the webview — the 
 
 - **Syntax highlighting** for Mermaid keywords, arrows, strings, comments, and brackets
 - **Live preview** — see your diagram update as you type
+- **Inline errors** — a render error highlights its line and underlines the problem in the editor, and the preview names the line and column
 - Configurable **font family** (auto-detected system monospace fonts), **font size**, **ligatures**, **indent style**, **word wrap**, and **whitespace visibility** — all applied live
 
 ### Canvas Preview
@@ -77,6 +78,7 @@ All provider requests are made from the Rust backend, never the webview — the 
 - **Default view** — every render frames the diagram the same way, either fitted to the viewport or at 100%; set it under **Settings → General**
 - **Zoom toolbar** — step zoom, actual size (100%), and fit to viewport, with a live percentage readout
 - **Diagram theme** — independent light/dark/system setting, separate from the app theme
+- **Full Mermaid feature set** — HTML labels, KaTeX math, the hand-drawn look, and ELK layout keep working in diagrams written for earlier Mermaid versions
 
 ### File Management
 
@@ -181,7 +183,7 @@ pnpm dist
 | **Build**    | Vite 8                   |
 | **Styling**  | Tailwind CSS 4, Radix UI |
 | **Editor**   | CodeMirror 6             |
-| **Diagrams** | Mermaid 11 + ZenUML      |
+| **Diagrams** | Mermaid 13 (mermaid-max) |
 | **Linting**  | Biome                    |
 | **Testing**  | Vitest                   |
 

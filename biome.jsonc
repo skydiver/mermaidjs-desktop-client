@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": { "enabled": false, "clientKind": "git", "useIgnoreFile": false },
   "files": {
     "ignoreUnknown": false,
@@ -26,7 +26,7 @@
     "lineWidth": 100,
     "attributePosition": "auto",
     "bracketSpacing": true,
-    "includes": ["**", "!**/pnpm-lock.yaml", "!**/LICENSE"]
+    "includes": ["**", "!**/pnpm-lock.yaml", "!**/LICENSE", "!**/README.md"]
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {

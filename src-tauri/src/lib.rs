@@ -56,11 +56,7 @@ pub fn run() {
         .setup(|app| {
             // Must run before the webview mounts: the frontend drains the
             // buffered path once on mount, and there is no second chance.
-            #[cfg(not(any(
-                target_os = "macos",
-                target_os = "ios",
-                target_os = "android"
-            )))]
+            #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "android")))]
             file_open::handle_cli_file_open(app.handle());
 
             let app_menu = menu::build_menu(app)?;

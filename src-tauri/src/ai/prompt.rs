@@ -38,7 +38,8 @@ pub fn system_prompt() -> &'static str {
 /// and was shown at the time.
 pub fn compose_user_turn(user_message: &str, diagram_source: &str) -> String {
     let diagram_section = if diagram_source.trim().is_empty() {
-        "Current diagram source: (the editor is currently empty — there is no diagram yet).".to_string()
+        "Current diagram source: (the editor is currently empty — there is no diagram yet)."
+            .to_string()
     } else {
         format!(
             "Current diagram source:\n```mermaid\n{}\n```",

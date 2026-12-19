@@ -17,6 +17,7 @@ pub mod openai;
 pub mod prompt;
 pub mod sse;
 
+use futures::StreamExt;
 use serde::Serialize;
 use tokio::sync::mpsc::UnboundedSender;
 
@@ -112,6 +113,64 @@ pub(crate) fn redact(message: &str, api_key: &str) -> String {
     }
 }
 
+/// Upper bound on how much of a provider's error body is kept. Real error
+/// envelopes are a few hundred bytes; the cap stops a misbehaving or hostile
+/// endpoint (the base URL is user-configurable) from making us buffer, parse
+/// and render an unbounded body.
+pub(crate) const MAX_ERROR_BODY_BYTES: usize = 16 * 1024;
+
+const TRUNCATED_MARKER: &str = "… (truncated)";
+
+/// Reads a non-2xx response body, keeping at most `MAX_ERROR_BODY_BYTES`,
+/// with `api_key` redacted out of it. Reads a key's length past the cap so a
+/// key straddling the cut is still whole when `cap_error_body` looks for it.
+pub(crate) async fn read_error_body(response: reqwest::Response, api_key: Option<&str>) -> String {
+    let limit = MAX_ERROR_BODY_BYTES + api_key.map_or(0, str::len);
+    let mut stream = response.bytes_stream();
+    let mut raw = Vec::new();
+
+    while raw.len() < limit {
+        match stream.next().await {
+            Some(Ok(chunk)) => {
+                let take = chunk.len().min(limit - raw.len());
+                raw.extend_from_slice(&chunk[..take]);
+            }
+            Some(Err(_)) => return "(failed to read error body)".into(),
+            None => break,
+        }
+    }
+
+    cap_error_body(&raw, MAX_ERROR_BODY_BYTES, api_key)
+}
+
+/// Decodes `raw`, cuts it to `cap` bytes and redacts `api_key`.
+///
+/// The cut is moved past any key occurrence that crosses it: cutting first
+/// and redacting after would leave the key's leading half in the message,
+/// where `redact` can no longer recognize it.
+fn cap_error_body(raw: &[u8], cap: usize, api_key: Option<&str>) -> String {
+    let text = String::from_utf8_lossy(raw);
+    let key = api_key.unwrap_or("");
+
+    if text.len() <= cap {
+        return redact(&text, key);
+    }
+
+    let mut cut = cap;
+    if !key.is_empty() {
+        for (start, _) in text.match_indices(key) {
+            if start < cut && start + key.len() > cut {
+                cut = start + key.len();
+            }
+        }
+    }
+    while !text.is_char_boundary(cut) {
+        cut -= 1;
+    }
+
+    redact(&text[..cut], key) + TRUNCATED_MARKER
+}
+
 /// Turns a provider's HTTP error body into the sentence it actually contains.
 ///
 /// Every provider here reports failures as JSON, but not in the same shape:
@@ -126,6 +185,12 @@ pub(crate) fn redact(message: &str, api_key: &str) -> String {
 /// so the caller can fall back to reporting the status and the raw body rather
 /// than swallowing a failure it couldn't interpret.
 pub(crate) fn provider_message(body: &str) -> Option<String> {
+    // Bodies from `read_error_body` are already capped; this guards any other
+    // caller from parsing an unbounded string.
+    if body.len() > MAX_ERROR_BODY_BYTES {
+        return None;
+    }
+
     let json: serde_json::Value = serde_json::from_str(body).ok()?;
 
     let message = json
@@ -280,7 +345,9 @@ mod tests {
     fn ollama_requires_base_url() {
         let err = validate_provider_config("ollama", "llama3", None).unwrap_err();
         assert!(matches!(err, AiError::Config(_)));
-        assert!(validate_provider_config("ollama", "llama3", Some("http://localhost:11434")).is_ok());
+        assert!(
+            validate_provider_config("ollama", "llama3", Some("http://localhost:11434")).is_ok()
+        );
     }
 
     // `settings.json` is writable by any local process, and this URL is what
@@ -338,7 +405,10 @@ mod tests {
 
     #[test]
     fn redact_replaces_key_occurrences() {
-        assert_eq!(redact("key sk-abc123 leaked", "sk-abc123"), "key [REDACTED] leaked");
+        assert_eq!(
+            redact("key sk-abc123 leaked", "sk-abc123"),
+            "key [REDACTED] leaked"
+        );
         assert_eq!(redact("no key here", "sk-abc123"), "no key here");
         assert_eq!(redact("anything", ""), "anything");
     }
@@ -373,6 +443,45 @@ mod tests {
         assert_eq!(provider_message(r#"{"detail":"nope"}"#), None);
         assert_eq!(provider_message(r#"{"error":"   "}"#), None);
         assert_eq!(provider_message(""), None);
+    }
+
+    #[test]
+    fn provider_message_ignores_bodies_over_the_cap() {
+        let padding = " ".repeat(MAX_ERROR_BODY_BYTES);
+        let body = format!(r#"{{"error":"too big"}}{padding}"#);
+        assert_eq!(provider_message(&body), None);
+    }
+
+    #[test]
+    fn cap_error_body_keeps_short_bodies_whole() {
+        assert_eq!(cap_error_body(b"bad request", 64, None), "bad request");
+    }
+
+    #[test]
+    fn cap_error_body_truncates_long_bodies() {
+        let body = "x".repeat(100);
+        assert_eq!(
+            cap_error_body(body.as_bytes(), 10, None),
+            format!("{}{TRUNCATED_MARKER}", "x".repeat(10))
+        );
+    }
+
+    #[test]
+    fn cap_error_body_redacts_a_key_straddling_the_cut() {
+        // The cut at byte 10 falls inside the key; no fragment of it may survive.
+        let body = "error: sk-secret-key and more text after it";
+        let capped = cap_error_body(body.as_bytes(), 10, Some("sk-secret-key"));
+        assert_eq!(capped, format!("error: [REDACTED]{TRUNCATED_MARKER}"));
+        assert!(!capped.contains("sk-"));
+    }
+
+    #[test]
+    fn cap_error_body_cuts_on_a_char_boundary() {
+        // "é" is two bytes; a cap of 2 lands between them.
+        assert_eq!(
+            cap_error_body("aé b".as_bytes(), 2, None),
+            format!("a{TRUNCATED_MARKER}")
+        );
     }
 
     #[test]
