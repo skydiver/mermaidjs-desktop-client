@@ -57,9 +57,13 @@ export function useMermaid(containerRef: RefObject<HTMLElement | null>): {
 
       try {
         const renderId = `mermaid-${Date.now()}-${token}`;
-        const { svg } = await mermaid.render(renderId, trimmed, sandbox);
+        const { svg, bindFunctions } = await mermaid.render(renderId, trimmed, sandbox);
         if (token !== tokenRef.current) return;
         container.innerHTML = svg;
+        // Mermaid 13 writes each HTML label as an inert placeholder in the
+        // string; mounting swaps the real labels in. Without it the preview
+        // shows shapes with no text. Click callbacks stay off under 'strict'.
+        bindFunctions?.(container);
         setStatus({ message: 'Rendered', level: 'success' });
       } catch (error) {
         if (token !== tokenRef.current) return;

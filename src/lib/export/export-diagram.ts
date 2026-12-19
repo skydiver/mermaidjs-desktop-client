@@ -140,7 +140,7 @@ async function renderDiagram(source: string): Promise<RenderedDiagram> {
   document.body.appendChild(container);
 
   try {
-    const { svg } = await mermaid.render(renderId, source, container);
+    const { svg, bindFunctions } = await mermaid.render(renderId, source, container);
     let svgElement = container.querySelector('svg');
 
     if (!svgElement) {
@@ -153,6 +153,10 @@ async function renderDiagram(source: string): Promise<RenderedDiagram> {
       container.appendChild(parsed);
       svgElement = parsed;
     }
+
+    // Swap Mermaid 13's HTML label placeholders for the real labels before
+    // the SVG is measured and serialized, or the export has no text.
+    bindFunctions?.(container);
 
     return normalizeSvg(svgElement);
   } finally {
