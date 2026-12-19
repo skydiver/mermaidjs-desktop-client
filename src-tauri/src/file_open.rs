@@ -1,7 +1,11 @@
 use std::sync::Mutex;
 use std::sync::PoisonError;
 
-use tauri::{AppHandle, Emitter, Manager};
+// `Emitter` is used only by `handle_opened_urls`, which exists only on the
+// `RunEvent::Opened` platforms; elsewhere the import would be unused.
+#[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]
+use tauri::Emitter;
+use tauri::{AppHandle, Manager};
 use tauri_plugin_fs::FsExt;
 
 /// Name of the event emitted (from Rust to the frontend) to signal that a
