@@ -121,6 +121,26 @@ Seven starter diagrams: Flowchart, Class, Sequence, Entity Relationship, State, 
 
 ---
 
+## Installation
+
+Download an installer from the [Releases page](https://github.com/skydiver/mermaidjs-desktop-client/releases), or build from source as described in [Getting Started](#getting-started).
+
+| Platform                              | File                   |
+| ------------------------------------- | ---------------------- |
+| macOS 14.4+ (Apple Silicon and Intel) | `.dmg`                 |
+| Linux x86_64                          | `.AppImage` or `.deb`  |
+| Windows x86_64                        | `-setup.exe` or `.msi` |
+
+**macOS:** the app is not notarized, so macOS blocks it on first launch. Drag it to Applications, then clear the quarantine attribute:
+
+```bash
+xattr -dr com.apple.quarantine "/Applications/Mermaid Desktop.app"
+```
+
+**Windows:** the installers are unsigned. If SmartScreen appears, choose **More info → Run anyway**.
+
+---
+
 ## Getting Started
 
 ### Prerequisites

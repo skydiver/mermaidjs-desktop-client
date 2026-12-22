@@ -5,6 +5,8 @@ on:
   push:
     branches: [ master ]
   workflow_dispatch:
+  # Lets release.yml run the same checks on the tagged commit.
+  workflow_call:
 
 permissions:
   contents: read
